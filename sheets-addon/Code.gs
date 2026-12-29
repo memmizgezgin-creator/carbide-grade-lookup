@@ -101,18 +101,20 @@ function insertResults(grade, brand, verified) {
   var sheet = start.getSheet();
   var needRows = table.length, needCols = table[0].length;
   var maxRows = sheet.getMaxRows() - start.getRow() + 1;
-  if (needRows > maxRows) {
-    sheet.insertRowsAfter(sheet.getMaxRows(), needRows - maxRows);
-  }
-  var target = sheet.getRange(start.getRow(), start.getColumn(), needRows, needCols);
   if (start.getColumn() + needCols - 1 > sheet.getMaxColumns()) {
     return {ok: false, message: 'Not enough columns to the right. Select a cell further left.'};
   }
+  if (needRows > maxRows) {
+    return {ok: false, message: 'Not enough rows below the selected cell. Select a cell higher up or add rows manually.'};
+  }
+  var target = sheet.getRange(start.getRow(), start.getColumn(), needRows, needCols);
   var filled = target.getValues().some(function (r) {
     return r.some(function (c) { return c !== ''; });
-  });
+  }) || target.getFormulas().some(function (r) {
+    return r.some(function (f) { return f !== ''; });
+  }) || target.isPartOfMerge();
   if (filled) {
-    return {ok: false, message: 'The target area is not empty. Select an empty cell with ' + needCols + ' free columns and ' + needRows + ' free rows below it.'};
+    return {ok: false, message: 'The target area is not empty or includes merged cells. Select an empty, unmerged cell with ' + needCols + ' free columns and ' + needRows + ' free rows below it.'};
   }
   target.setValues(table);
   target.offset(0, 0, 1, needCols).setFontWeight('bold');
