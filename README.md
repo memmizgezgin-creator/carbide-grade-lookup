@@ -23,6 +23,8 @@ Open Extensions > Apps Script, paste `apps-script/Code.gs`, save. Then:
 =XREF("GC4325", "Kennametal")
 ```
 
+Packaged add-on source (for the Google Workspace Marketplace listing): `sheets-addon/`.
+
 ## Raw API
 
 ```
