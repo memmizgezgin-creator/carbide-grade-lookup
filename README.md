@@ -36,6 +36,10 @@ Full field description and sources: https://cuttingtoolsai.eu/api
 - Grade reference pages: https://cuttingtoolsai.eu/ref/
 - Insert code decoder (ISO 1832 / ANSI B212.4): https://cuttingtoolsai.eu/insert-decoder
 
+## Open dataset
+
+The grade data behind the API is also published as a free dataset (561 grades, 15 manufacturers, ISO 513 application classes, CC BY 4.0): https://cuttingtoolsai.eu/open-data/ . Mirrors: Hugging Face (mrtttt/carbide-grades-iso513), Kaggle (muratnder/carbide-grades-iso513) and Zenodo (DOI 10.5281/zenodo.24558099).
+
 ## License
 
 MIT. Data belongs to CuttingToolsAI, see the API page for terms and sources.
