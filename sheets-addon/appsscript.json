@@ -4,14 +4,19 @@
   "exceptionLogging": "STACKDRIVER",
   "oauthScopes": [
     "https://www.googleapis.com/auth/script.external_request",
-    "https://www.googleapis.com/auth/script.container.ui"
+    "https://www.googleapis.com/auth/script.container.ui",
+    "https://www.googleapis.com/auth/spreadsheets.currentonly"
   ],
-  "urlFetchWhitelist": ["https://cuttingtoolsai.eu/api/xref"],
+  "urlFetchWhitelist": [
+    "https://cuttingtoolsai.eu/api/xref"
+  ],
   "addOns": {
     "common": {
       "name": "CuttingToolsAI Grade Finder",
       "logoUrl": "https://raw.githubusercontent.com/memmizgezgin-creator/carbide-grade-lookup/main/sheets-addon/images/icon-128.png",
-      "layoutProperties": {"primaryColor": "#1a3a5c"}
+      "layoutProperties": {
+        "primaryColor": "#1a3a5c"
+      }
     },
     "sheets": {}
   }

@@ -15,21 +15,13 @@ function onInstall(e) { onOpen(e); }
 function onOpen() {
   SpreadsheetApp.getUi()
     .createAddonMenu()
-    .addItem('How to use', 'showHelp')
+    .addItem('Open Grade Finder', 'showHelp')
     .addItem('About', 'showAbout')
     .addToUi();
 }
 
 function showHelp() {
-  var html = HtmlService.createHtmlOutput(
-    '<div style="font:13px Arial,sans-serif;line-height:1.5">' +
-    '<p><b>Type in any cell:</b></p>' +
-    '<p><code>=XREF("GC4325")</code><br>all other brands at the same ISO 513 position</p>' +
-    '<p><code>=XREF("GC4325","Kennametal")</code><br>one target brand only</p>' +
-    '<p><code>=XREF(A2,"Sandvik",TRUE)</code><br>verified rows only</p>' +
-    '<p>Same ISO position is a starting point. Coating, substrate and edge prep still differ, so prove any substitution on a sample part.</p>' +
-    '<p><a href="https://cuttingtoolsai.eu/api" target="_blank">Data and sources</a></p>' +
-    '</div>').setTitle('Grade Finder').setWidth(300);
+  var html = HtmlService.createHtmlOutputFromFile('Sidebar').setTitle('Grade Finder');
   SpreadsheetApp.getUi().showSidebar(html);
 }
 
@@ -53,6 +45,10 @@ function showAbout() {
  * @customfunction
  */
 function XREF(grade, brand, verified) {
+  return xrefRows_(grade, brand, verified);
+}
+
+function xrefRows_(grade, brand, verified) {
   if (grade === null || grade === undefined || String(grade).trim() === '') {
     throw new Error('Enter a grade, for example =XREF("GC4325")');
   }
@@ -82,6 +78,47 @@ function XREF(grade, brand, verified) {
   return out;
 }
 
+/* ---- Sidebar (works without the formula) ---- */
+
+/** Grade text of the active cell, for the sidebar's "Use selected cell" button. */
+function getSelectedGrade() {
+  var v = SpreadsheetApp.getActiveRange().getCell(1, 1).getDisplayValue();
+  return String(v || '').trim();
+}
+
+/**
+ * Writes the result table starting at the active cell.
+ * Refuses to overwrite: the target block must be empty.
+ */
+function insertResults(grade, brand, verified) {
+  var table;
+  try {
+    table = xrefRows_(grade, brand, verified === true);
+  } catch (e) {
+    return {ok: false, message: String(e.message || e)};
+  }
+  var start = SpreadsheetApp.getActiveRange().getCell(1, 1);
+  var sheet = start.getSheet();
+  var needRows = table.length, needCols = table[0].length;
+  var maxRows = sheet.getMaxRows() - start.getRow() + 1;
+  if (needRows > maxRows) {
+    sheet.insertRowsAfter(sheet.getMaxRows(), needRows - maxRows);
+  }
+  var target = sheet.getRange(start.getRow(), start.getColumn(), needRows, needCols);
+  if (start.getColumn() + needCols - 1 > sheet.getMaxColumns()) {
+    return {ok: false, message: 'Not enough columns to the right. Select a cell further left.'};
+  }
+  var filled = target.getValues().some(function (r) {
+    return r.some(function (c) { return c !== ''; });
+  });
+  if (filled) {
+    return {ok: false, message: 'The target area is not empty. Select an empty cell with ' + needCols + ' free columns and ' + needRows + ' free rows below it.'};
+  }
+  target.setValues(table);
+  target.offset(0, 0, 1, needCols).setFontWeight('bold');
+  return {ok: true, message: (needRows - 1) + ' rows written from ' + start.getA1Notation() + '.'};
+}
+
 /** Fetch with cache and one retry on 429/5xx. Returns parsed JSON. */
 function fetchGrade_(grade) {
   var cache = CacheService.getScriptCache();
@@ -104,11 +141,17 @@ function fetchGrade_(grade) {
   if (code !== 200) {
     throw new Error('Grade service unavailable (' + (code || 'no connection') + '). Try again in a minute.');
   }
-  var text = res.getContentText();
-  var data = JSON.parse(text);
-  // CacheService values are limited to 100 KB; skip caching if larger.
+  var full = JSON.parse(res.getContentText());
+  // Keep only the fields the sheet needs, so the entry fits the 100 KB cache limit.
+  var data = {
+    matched: (full.matched || []).map(function (r) { return {brand: r.brand, grade: r.grade, iso_app_class: r.iso_app_class}; }),
+    results: (full.results || []).map(function (r) {
+      return {brand: r.brand, grade: r.grade, iso_app_class: r.iso_app_class, verified: r.verified === true};
+    })
+  };
+  var text = JSON.stringify(data);
   if (text.length < 95000) {
-    cache.put(key, text, (data.matched && data.matched.length) ? CACHE_HIT_SECONDS : CACHE_MISS_SECONDS);
+    cache.put(key, text, data.matched.length ? CACHE_HIT_SECONDS : CACHE_MISS_SECONDS);
   }
   return data;
 }
