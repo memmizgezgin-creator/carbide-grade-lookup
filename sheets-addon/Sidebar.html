@@ -18,6 +18,7 @@ small,code{color:#5f6368}
 <label for="b">Target brand (optional)</label>
 <input type="text" id="b" placeholder="Kennametal">
 <label><input type="checkbox" id="v"> Verified rows only</label>
+<p id="privacyNotice" style="border:1px solid #dadce0;background:#f8f9fa;padding:8px;border-radius:4px;margin:10px 0 0"><b>Privacy:</b> By clicking Insert, you request a grade lookup. If a network lookup is needed, the add-on sends the grade and, when available, a one-way SHA-256 hash of Google's temporary user identifier to cuttingtoolsai.eu to look up grades and limit requests. The selected-cell read and destination checks stay in Sheets. <a href="https://cuttingtoolsai.eu/privacy" target="_blank" rel="noopener noreferrer">Privacy policy</a>.</p>
 <button id="go" onclick="run()">Insert at selected cell</button>
 <div id="msg"></div>
 <p><small>Writes a table of Brand, Grade, ISO, Verified starting at the selected cell. It never overwrites data.</small></p>
