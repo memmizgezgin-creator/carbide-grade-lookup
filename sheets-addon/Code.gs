@@ -121,6 +121,23 @@ function insertResults(grade, brand, verified) {
   return {ok: true, message: (needRows - 1) + ' rows written from ' + start.getA1Notation() + '.'};
 }
 
+/**
+ * Rate-limit identity for the grade service: a SHA-256 hash of Google's temporary active-user key
+ * (it rotates and cannot identify the person). Used only to give each add-on user a fair share of the
+ * add-on request cap. If the key is unavailable the headers are simply left out.
+ */
+function addonHeaders_() {
+  try {
+    var key = Session.getTemporaryActiveUserKey();
+    if (!key) return {};
+    var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, key);
+    var hex = bytes.map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('');
+    return {'x-ctai-addon': 'sheets', 'x-ctai-addon-user': hex};
+  } catch (err) {
+    return {};
+  }
+}
+
 /** Fetch with cache and one retry on 429/5xx. Returns parsed JSON. */
 function fetchGrade_(grade) {
   var cache = CacheService.getScriptCache();
@@ -131,7 +148,7 @@ function fetchGrade_(grade) {
   var res = null, code = 0;
   for (var attempt = 0; attempt < 2; attempt++) {
     try {
-      res = UrlFetchApp.fetch(API_URL + encodeURIComponent(grade), {muteHttpExceptions: true});
+      res = UrlFetchApp.fetch(API_URL + encodeURIComponent(grade), {muteHttpExceptions: true, headers: addonHeaders_()});
       code = res.getResponseCode();
     } catch (err) {
       code = 0;
